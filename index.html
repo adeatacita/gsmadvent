@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Advent Calendar — 24 Days</title>
+<style>
+  body {
+    margin: 0;
+    padding: 20px;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(to bottom, #b58cff, #7a4afc);
+    color: white;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  h1 { margin-bottom: 18px; text-shadow: 0 2px 6px rgba(0,0,0,.25); position: relative; z-index: 1; }
+
+  /* Christmas trees */
+  #tree1, #tree2 {
+    position: fixed;
+    bottom: 0;
+    font-size: 180px; /* büyük ağaç */
+    opacity: 0.15;
+    pointer-events: none;
+    z-index: 0;
+    animation: sway 4s infinite alternate ease-in-out;
+  }
+  #tree1 { left: 5%; }
+  #tree2 { right: 10%; }
+
+  @keyframes sway {
+    0% { transform: translateX(0) rotate(-2deg); }
+    50% { transform: translateX(4px) rotate(2deg); }
+    100% { transform: translateX(0) rotate(-2deg); }
+  }
+
+  /* Snow */
+  .snowflake {
+    position: fixed;
+    top: -10px;
+    color: white;
+    opacity: 0.85;
+    animation: fall linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes fall { to { transform: translateY(110vh); } }
+
+  /* Calendar */
+  .calendar {
+    display: grid;
+    grid-template-columns: repeat(6, 80px);
+    gap: 12px;
+    justify-content: center;
+    margin: 0 auto;
+    width: fit-content;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Day box */
+  .day {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(180deg, #1e8b3b, #157032);
+    border-radius: 14px;
+    font-size: 24px;
+    font-weight: 700;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .28s ease, box-shadow .28s ease;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.35);
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .day:hover { 
+    transform: translateY(-6px) rotate(-3deg); 
+    box-shadow: 0 12px 20px rgba(0,0,0,0.45); 
+  }
+
+  .day.locked {
+    background: linear-gradient(180deg,#154824,#113a2e);
+    opacity: 0.28;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none;
+  }
+
+  .day.opened {
+    background: linear-gradient(180deg,#2fc45a,#1fb84a) !important;
+    transform: scale(1.18) rotate(3deg);
+    box-shadow: 0 14px 28px rgba(0,0,0,0.45), 0 0 12px rgba(255,255,255,0.4) inset;
+    border: 2px solid #fff;
+    animation: openedPulse 1.2s infinite alternate;
+  }
+
+  @keyframes openedPulse {
+    0% { transform: scale(1.18) rotate(3deg); }
+    50% { transform: scale(1.22) rotate(5deg); }
+    100% { transform: scale(1.18) rotate(3deg); }
+  }
+
+  @keyframes glitter {
+    0%, 100% { opacity: 0.8; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(1.2) rotate(5deg); }
+  }
+
+  .day::after {
+    content: '✨';
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    font-size: 16px;
+    opacity: 0.6;
+    pointer-events: none;
+    animation: glitter 2s infinite ease-in-out;
+    transform: translateX(-50%);
+  }
+
+  .day.opened::after {
+    content: '🎁';
+    font-size: 24px;
+    animation: glitter 1.5s infinite alternate;
+  }
+
+  .day:hover::before {
+    content: '❄✨🎄';
+    position: absolute;
+    font-size: 14px;
+    top: -5px;
+    left: -5px;
+    animation: glitter 1s infinite alternate;
+  }
+
+  /* Message box */
+  #message {
+    margin-top: 24px;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+    background: rgba(255,255,255,0.12);
+    padding: 18px;
+    border-radius: 12px;
+    backdrop-filter: blur(3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    display: none;
+    text-align: left;
+    font-size: 16px;
+    line-height: 1.45;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+  #message h3 { margin: 0 0 8px 0; font-size: 18px; }
+  #message p { margin: 6px 0; white-space: pre-wrap; }
+
+  /* Responsive */
+  @media (max-width: 520px) {
+    .calendar { grid-template-columns: repeat(4, 64px); gap: 10px; }
+    .day { width: 64px; height: 64px; font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Christmas trees -->
+<div id="tree1">🎄</div>
+<div id="tree2">🎄</div>
+
+<h1>🎄 Advent Calendar — 24 Days of Meaningful Tasks</h1>
+
+<div class="calendar" id="calendar"></div>
+
+<div id="message"></div>
+
+<script>
+const today = new Date().getDate();
+// const today = 5; // test için sabitle
+
+const messages = [
+  `Day 1 — <strong>A fresh beginning</strong><br>Take a moment to forgive one small mistake this year. Release it and feel lighter.<br><em>Task:</em> Write down one thing you will let go of this month.`,
+  `Day 2 — <strong>Quiet nourishment</strong><br>Your mind and body deserve a pause. Gentle care today goes a long way.<br><em>Task:</em> Make a warm drink, sit by the window for 10 minutes, and breathe.`,
+  `Day 3 — <strong>Small tidy, big effect</strong><br>A little order can calm your thinking. You don’t need to fix everything at once.<br><em>Task:</em> Clean one shelf or drawer and notice how it lifts your mood.`,
+  `Day 4 — <strong>Stretch and reset</strong><br>Movement is a simple language your body understands. Offer it some gentle motion.<br><em>Task:</em> Do 5 minutes of full-body stretching.`,
+  `Day 5 — <strong>Boundaries are kindness</strong><br>Saying no can be an act of care — for your time and energy.<br><em>Task:</em> Politely decline or postpone one request that doesn’t serve you.`,
+  `Day 6 — <strong>Celebrate small wins</strong><br>Every step forward deserves recognition — no matter the size.<br><em>Task:</em> Write three small accomplishments from this week.`,
+  `Day 7 — <strong>One-minute peace</strong><br>Even sixty seconds of quiet can change a busy day into a soft one.<br><em>Task:</em> Close your eyes and breathe slowly for 60 seconds.`,
+  `Day 8 — <strong>Notice joy</strong><br>Joy hides in tiny corners — find one today and hold it for a moment.<br><em>Task:</em> Take a photo of something that made you smile.`,
+  `Day 9 — <strong>Gentle rest</strong><br>Rest is not laziness; it's recovery for creativity and resilience.<br><em>Task:</em> Go to bed 15 minutes earlier and notice the difference.`,
+  `Day 10 — <strong>Plan with kindness</strong><br>A small plan turns a vague wish into a reachable step.<br><em>Task:</em> Write one achievable goal for next week.`,
+  `Day 11 — <strong>Lighten the load</strong><br>Removing clutter frees physical and mental space.<br><em>Task:</em> Choose one item to donate or recycle.`,
+  `Day 12 — <strong>Candlelit calm</strong><br>Soft light helps the mind settle; rituals anchor us.<br><em>Task:</em> Light a candle or dim the lights and breathe for five minutes.`,
+  `Day 13 — <strong>Invite laughter</strong><br>Laughter reconnects you to joy. Seek a tiny, goofy moment.<br><em>Task:</em> Watch or read something that makes you laugh out loud.`,
+  `Day 14 — <strong>Hydrate and honor</strong><br>Small acts of care compound into resilience.<br><em>Task:</em> Drink a full glass of water mindfully right now.`,
+  `Day 15 — <strong>Presence practice</strong><br>Your life is happening now. Being present is the greatest gift.<br><em>Task:</em> Put your phone away for 20 minutes and notice surroundings.`,
+  `Day 16 — <strong>Walk a little</strong><br>Fresh air clears the head and lifts the spirit.<br><em>Task:</em> Walk for five minutes without headphones and observe.`,
+  `Day 17 — <strong>Share warmth</strong><br>A simple message can brighten someone’s day and yours.<br><em>Task:</em> Send a short note to someone you appreciate.`,
+  `Day 18 — <strong>Self-affirmation</strong><br>Speak kindly to yourself — your inner voice matters.<br><em>Task:</em> Name three qualities you like about yourself.`,
+  `Day 19 — <strong>Slow down, savor</strong><br>Doing one thing slowly restores meaning to routine.<br><em>Task:</em> Eat one snack or sip one drink very slowly, with attention.`,
+  `Day 20 — <strong>Small kindness</strong><br>Tiny acts create ripples you may never see but will feel.<br><em>Task:</em> Hold a door, smile at a stranger, or leave a kind note.`,
+  `Day 21 — <strong>Cozy pause</strong><br>Comfort replenishes—allow yourself easy softness tonight.<br><em>Task:</em> Make a warm drink and rest for ten quiet minutes.`,
+  `Day 22 — <strong>Affirm your path</strong><br>Repeat supportive words to anchor your day.<br><em>Task:</em> Write one affirmation and say it aloud three times.`,
+  `Day 23 — <strong>Tiny preparation</strong><br>Preparation reduces stress; small prep yields calm tomorrow.<br><em>Task:</em> Lay out one thing you’ll need for tomorrow.`,
+  `Day 24 — <strong>Gratitude & forward light</strong><br>Celebrate the journey — you are still walking, still shining.<br><em>Task:</em> Take three deep breaths and name two things you’re grateful for.`
+];
+
+/* ---------- Snowflakes ---------- */
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement('div');
+  s.className = 'snowflake';
+  s.textContent = '❄';
+  s.style.left = Math.random() * 100 + 'vw';
+  s.style.fontSize = (10 + Math.random() * 18) + 'px';
+  s.style.animationDuration = (4 + Math.random() * 6) + 's';
+  s.style.opacity = 0.5 + Math.random() * 0.6;
+  document.body.appendChild(s);
+}
+
+/* ---------- Extra sparkle ---------- */
+for (let i = 0; i < 50; i++) {
+  const sparkle = document.createElement('div');
+  sparkle.textContent = '✨';
+  sparkle.style.position = 'fixed';
+  sparkle.style.left = Math.random() * 100 + 'vw';
+  sparkle.style.top = Math.random() * 100 + 'vh';
+  sparkle.style.fontSize = (8 + Math.random() * 12) + 'px';
+  sparkle.style.opacity = 0.3 + Math.random() * 0.7;
+  sparkle.style.animation = `fall ${3 + Math.random()*5}s linear infinite`;
+  sparkle.style.pointerEvents = 'none';
+  document.body.appendChild(sparkle);
+}
+
+/* ---------- Render calendar ---------- */
+const calendar = document.getElementById('calendar');
+const messageBox = document.getElementById('message');
+
+function closeAllOpened() {
+  const opened = calendar.querySelectorAll('.day.opened');
+  opened.forEach(el => el.classList.remove('opened'));
+}
+
+for (let i = 1; i <= 24; i++) {
+  const dayEl = document.createElement('div');
+  dayEl.className = 'day';
+  dayEl.textContent = i;
+
+  if (i > today) dayEl.classList.add('locked');
+
+  dayEl.addEventListener('click', () => {
+    if (i > today) return;
+
+    closeAllOpened();
+    dayEl.classList.add('opened');
+
+    messageBox.style.display = 'block';
+    messageBox.innerHTML = `<h3>Day ${i}</h3><p>${messages[i-1]}</p>`;
+    messageBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  calendar.appendChild(dayEl);
+}
+</script>
+
+</body>
+</html>
